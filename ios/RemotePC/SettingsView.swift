@@ -111,7 +111,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Apple Watch")
                 } footer: {
-                    Text("Настройки iPhone и часов не общие (контейнер локален для устройства), поэтому перенос идёт по Bluetooth: WatchConnectivity. Отправьте здесь — на часах они появятся при открытии приложения (или: Настройки → «Синхронизировать с iPhone»).")
+                    Text("Своих настроек у часов нет — всё приходит с iPhone по Bluetooth (WatchConnectivity). Отправьте здесь; на часах применится при открытии приложения.")
                         .font(.system(size: 12))
                         .foregroundColor(Theme.muted)
                 }
@@ -160,8 +160,10 @@ struct SettingsView: View {
             ip: ip.trimmingCharacters(in: .whitespacesAndNewlines),
             mac: mac.trimmingCharacters(in: .whitespacesAndNewlines),
             serverPort: Int(serverPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.serverPort,
+            lmPort: Int(lmPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.lmAPIPort,
             relayURL: relayURL.trimmingCharacters(in: .whitespacesAndNewlines),
-            relayToken: relayToken.trimmingCharacters(in: .whitespacesAndNewlines)
+            relayToken: relayToken.trimmingCharacters(in: .whitespacesAndNewlines),
+            strataPort: Int(strataPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.strataAPIPort
         )
         watchStatus = "✅ Отправлено. Откройте приложение на часах — настройки применятся."
     }

@@ -41,10 +41,21 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         }
     }
 
+    // watchOS-сторона: iPhone шлёт updateApplicationContext — принимаем и
+    // раскладываем в suite часов (WatchConfig.apply). iOS-таргет этот
+    // колбэк не реализует (там пишет свой ConfigStore).
+    #if os(watchOS)
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        queue.async { WatchConfig.apply(iPhoneContext: applicationContext) }
+    }
+    #endif
+
     /// Отправить настройки на часы. Контекст хранится на стороне часов
-    /// и доставляется, когда watch-приложение откроется.
+    /// и доставляется, когда watch-приложение откроется. Плоский словарь
+    /// (WatchConfig.apply(iPhoneContext:) раскладывает его в вложенный
+    /// rpcm.config в suite часов — никакого хардкода на часах).
     func pushSettings(ip: String, mac: String, serverPort: Int,
-                      relayURL: String, relayToken: String,
+                      lmPort: Int = 4321, relayURL: String, relayToken: String,
                       strataPort: Int = 8080) {
         guard WCSession.isSupported() else { return }
         let dict: [String: Any] = [
@@ -52,6 +63,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
             "ip": ip,
             "mac": mac,
             "server_port": serverPort,
+            "lm_port": lmPort,
             "relay_url": relayURL,
             "relay_token": relayToken,
             "strata_port": strataPort,

@@ -7,6 +7,13 @@ struct RemotePCWatchApp: App {
     var body: some Scene {
         WindowGroup {
             WatchRootView(model: model)
+                .onAppear {
+                    WatchConfig.bootstrapFromWCSession()
+                    WatchBridge.shared.activate()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: WatchConfig.didReceiveSettings)) { _ in
+                    model.refreshOnSettings()
+                }
         }
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-/// Модель watch-клиента: статусы + команды. Всё захардкожено в WatchConfig;
+/// Модель watch-клиента: статусы + команды. Источник настроек — только iPhone (WatchConnectivity); см. WatchConfig.
 /// проверки независимые, каждая напрямую:
 ///   ПК        — GET :8787/ (сервер ответил = ПК включён)
 ///   LM Studio — GET :4321/v1/models
@@ -43,6 +43,13 @@ final class WatchModel: ObservableObject {
     /// ПК — тоже HTTP-зонд (как NAS-диагностика): на watchOS NWConnection-TCP
     /// до устройств LAN не проходил, а URLSession-запросы проходят.
     func refresh() async {
+        // На часах НЕТ своих настроек: пока iPhone не прислал контекст
+        // (ip пуст), зонить нечего — UI показывает заглушку, а не выдуманный адрес.
+        guard WatchConfig.hasSettings else {
+            pcUp = false; lmUp = false; strataUp = false; lanOK = nil
+            log("Нет настроек с iPhone: откройте их на iPhone и нажмите «Отправить на Apple Watch»")
+            return
+        }
         lastCheck = Date()
         async let pc = Self.httpUp("http://\(WatchConfig.pcHost):\(WatchConfig.pcPort)/")
         async let lm = Self.httpUp("http://\(WatchConfig.pcHost):\(WatchConfig.lmPort)/v1/models")
@@ -61,6 +68,12 @@ final class WatchModel: ObservableObject {
         if let o = oldST, o != stNew { log("Strata " + (stNew ? "запущена" : "остановлена"), ok: stNew) }
         // ПК «не в сети» — проверяем, видит ли часы локальную сеть вообще.
         lanOK = up ? nil : await Self.httpUp("http://\(WatchConfig.nasHost):\(WatchConfig.nasPort)/")
+    }
+
+    /// Пришёл новый application context от iPhone (WatchBridge) — перечитать.
+    func refreshOnSettings() {
+        pcUp = nil; lmUp = nil; strataUp = nil; lanOK = nil
+        Task { await refresh() }
     }
 
     /// «Сервер ответил?» — ЛЮБОЙ HTTP-ответ (даже 401/302) означает, что путь

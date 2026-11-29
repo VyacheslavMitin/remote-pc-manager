@@ -156,7 +156,9 @@ struct WatchRootView: View {
     private var lanHintBlock: some View {
         if model.pcUp == false {
             if model.lanOK == true {
-                Text("Часы видят NAS — не отвечает ПК (\(WatchConfig.pcHost):\(WatchConfig.pcPort)). Проверь: ПК включён, сервер запущен, брандмауэр не блокирует порт.")
+                Text(WatchConfig.hasSettings
+                     ? "Часы видят NAS — не отвечает ПК (\(WatchConfig.pcHost):\(WatchConfig.pcPort)). Проверь: ПК включён, сервер запущен, брандмауэр не блокирует порт."
+                     : "Нет настроек с iPhone: откройте их на iPhone и нажмите «Отправить на Apple Watch».")
                     .font(.system(size: 9))
                     .foregroundColor(Theme.muted)
                     .lineLimit(4)
@@ -174,12 +176,22 @@ struct WatchRootView: View {
     /// Цель проверок — одной строкой на всю ширину: IP:порт помещается целиком
     /// (шрифт уменьшается, если не влезает, — порт не обрезается).
     private var targetBlock: some View {
-        Text("\(WatchConfig.pcHost):\(WatchConfig.pcPort) · LM :\(WatchConfig.lmPort) · Strata :\(WatchConfig.strataPort)")
-            .font(.system(size: 10))
-            .foregroundColor(Theme.muted)
-            .lineLimit(1)
-            .minimumScaleFactor(0.55)
-            .frame(maxWidth: .infinity, alignment: .center)
+        Group {
+            if WatchConfig.hasSettings {
+                Text("\(WatchConfig.pcHost):\(WatchConfig.pcPort) · LM :\(WatchConfig.lmPort) · Strata :\(WatchConfig.strataPort)")
+                    .font(.system(size: 10))
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            } else {
+                Text("Настройки придут с iPhone (Настройки → Apple Watch → «Отправить на Apple Watch»)")
+                    .font(.system(size: 9))
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 
     private var checkBlock: some View {
