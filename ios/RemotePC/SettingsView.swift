@@ -19,6 +19,7 @@ struct SettingsView: View {
     @State private var relayURL: String
     @State private var relayToken: String
     @State private var saveError: String?
+    @State private var pulledFromServer: Bool = false
     @State private var watchStatus: String?
 
     init(model: AppModel, onSaved: @escaping () -> Void) {
@@ -137,6 +138,7 @@ struct SettingsView: View {
             }
             .navigationTitle("Настройки")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear { pullServerDefaultsOnce() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Отмена") { dismiss() }
@@ -145,6 +147,53 @@ struct SettingsView: View {
                     Button("Сохранить") { save() }
                         .fontWeight(.semibold)
                 }
+            }
+        }
+    }
+
+    /// Один раз при открытии экрана: если в поле ПК стоит заглушка
+    /// (пусто / 127.0.0.1 / 192.168.1.100 — настройки после переустановки),
+    /// стянуть реальные значения с сервера по LAN (как десктоп при ошибке
+    /// подключения) — иначе на часы уйдут дефолты, а не рабочий адрес.
+    private func pullServerDefaultsOnce() {
+        let placeholders: Set<String> = ["", "127.0.0.1", "192.168.1.100", "localhost"]
+        let cur = ip.trimmingCharacters(in: .whitespaces)
+        guard placeholders.contains(cur) else { return }
+        guard !pulledFromServer else { return }
+        pulledFromServer = true
+        let sp = Int(serverPort.trimmingCharacters(in: .whitespaces)) ?? 8787
+        let hosts = cur.isEmpty ? ["192.168.1.144", "192.168.1.100", "192.168.1.40"]
+                              : [cur] + ["192.168.1.144", "192.168.1.100", "192.168.1.40"]
+        Task { @MainActor in
+            var done = false
+            for h in hosts {
+                if done { break }
+                guard let url = URL(string: "http://\(h):\(sp)/settings_get") else { continue }
+                do {
+                    let (data, resp) = try await URLSession.shared.data(from: url, delegate: nil)
+                    guard (resp as? HTTPURLResponse)?.statusCode == 200 else { continue }
+                    guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+                    let c = (j["c"] as? [String: Any]) ?? j
+                    let pc = c["pc"] as? [String: Any] ?? [:]
+                    let srv = c["server"] as? [String: Any] ?? [:]
+                    let lm = c["lmstudio"] as? [String: Any] ?? [:]
+                    let st = c["strata"] as? [String: Any] ?? [:]
+                    let rel = c["relay"] as? [String: Any] ?? [:]
+                    let auto = c["auto_check"] as? [String: Any] ?? [:]
+                    if let ipv = pc["ip"] as? String, !ipv.isEmpty {
+                        ip = ipv
+                        if let macv = pc["mac"] as? String, !macv.isEmpty { mac = macv }
+                        if let p = srv["port"] as? Int { serverPort = String(p) }
+                        if let p = lm["api_port"] as? Int { lmPort = String(p) }
+                        if let p = st["api_port"] as? Int { strataPort = String(p) }
+                        if let u = rel["url"] as? String, !u.isEmpty { relayURL = u }
+                        if let t = rel["token"] as? String, !t.isEmpty { relayToken = t }
+                        if let e = auto["enabled"] as? Bool { autoOn = e }
+                        if let iv = auto["interval_s"] as? Int { interval = iv }
+                        let _ = applyAndPush()
+                        done = true
+                    }
+                } catch { continue }
             }
         }
     }
@@ -168,28 +217,19 @@ struct SettingsView: View {
         watchStatus = "✅ Отправлено. Откройте приложение на часах — настройки применятся."
     }
 
-    private func save() {
+    /// Валидация + запись в ConfigStore + отправка на часы (без onSaved/dismiss).
+    /// Возвращает false при невалидных значениях (поле saveError).
+    @discardableResult
+    private func applyAndPush() -> Bool {
         saveError = nil
         let ipV = ip.trimmingCharacters(in: .whitespaces)
-        guard !ipV.isEmpty else {
-            saveError = "Укажите IP компьютера"
-            return
-        }
+        guard !ipV.isEmpty else { saveError = "Укажите IP компьютера"; return false }
         guard let sp = Int(serverPort.trimmingCharacters(in: .whitespaces)),
-              sp >= 1, sp <= 65535 else {
-            saveError = "Порт сервера: число от 1 до 65535"
-            return
-        }
+              sp >= 1, sp <= 65535 else { saveError = "Порт сервера: число от 1 до 65535"; return false }
         guard let lp = Int(lmPort.trimmingCharacters(in: .whitespaces)),
-              lp >= 1, lp <= 65535 else {
-            saveError = "Порт LM Studio: число от 1 до 65535"
-            return
-        }
+              lp >= 1, lp <= 65535 else { saveError = "Порт LM Studio: число от 1 до 65535"; return false }
         guard let sp2 = Int(strataPort.trimmingCharacters(in: .whitespaces)),
-              sp2 >= 1, sp2 <= 65535 else {
-            saveError = "Порт Strata: число от 1 до 65535"
-            return
-        }
+              sp2 >= 1, sp2 <= 65535 else { saveError = "Порт Strata: число от 1 до 65535"; return false }
 
         let oldLM = model.cfg.lmAPIPort
         model.cfg.pcIP = ipV
@@ -203,17 +243,16 @@ struct SettingsView: View {
         model.cfg.wolRelayToken = relayToken.trimmingCharacters(in: .whitespaces)
         model.cfg.save()
 
-        // Настройки сохранены — сразу отправить на Apple Watch (если спарены).
-        if WCSession.isSupported() {
-            sendToWatch()
-        }
-
-        // Как десктоп: при смене порта LM — сразу применить на сервере.
+        if WCSession.isSupported() { sendToWatch() }
         if lp != oldLM {
             let api = ApiClient(host: ipV, port: sp)
             Task { try? await api.command("set_lm_port", args: ["port": lp], timeout: 4) }
         }
+        return true
+    }
 
+    private func save() {
+        guard applyAndPush() else { return }
         onSaved()
         dismiss()
     }
