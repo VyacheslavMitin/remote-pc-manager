@@ -41,25 +41,20 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         }
     }
 
-    /// Отправить настройки на часы (формат зеркалит ConfigStore.save():
-    /// вложенный словарь `pc/server/lmstudio/strata/relay/auto_check` под
-    /// ключом `rpcm.config` в общем App Group-контейнере — часы читают его
-    /// из UserDefaults suite и не знают, пришёл он по WC или из общей
-    /// записи iPhone). Контекст хранится на стороне часов и доставляется,
-    /// когда watch-приложение откроется.
+    /// Отправить настройки на часы. Контекст хранится на стороне часов
+    /// и доставляется, когда watch-приложение откроется.
     func pushSettings(ip: String, mac: String, serverPort: Int,
-                      lmPort: Int, strataPort: Int,
                       relayURL: String, relayToken: String,
-                      autoInterval: Int) {
+                      strataPort: Int = 8080) {
         guard WCSession.isSupported() else { return }
         let dict: [String: Any] = [
-            "v": 2,
-            "pc": ["ip": ip, "mac": mac],
-            "server": ["port": serverPort],
-            "lmstudio": ["api_port": lmPort],
-            "strata": ["api_port": strataPort],
-            "relay": ["url": relayURL, "token": relayToken],
-            "auto_check": ["interval_s": autoInterval],
+            "v": 1,
+            "ip": ip,
+            "mac": mac,
+            "server_port": serverPort,
+            "relay_url": relayURL,
+            "relay_token": relayToken,
+            "strata_port": strataPort,
         ]
         queue.async {
             do {

@@ -39,24 +39,15 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                // единый нейтральный акцент экрана настроек: placeholder/ghost,
-                // детектированные ссылки в подписях и вводимый текст — без синего акцента
-                Color.clear.hidden()
                 Section {
                     TextField("IP компьютера", text: $ip)
                         .keyboardType(.decimalPad)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .foregroundStyle(Theme.text)
-                    TextField("MAC-адрес (аа:bb:cc:dd:ee:ff)", text: $mac,
-                              prompt: Text("аа:bb:cc:dd:ee:ff").foregroundColor(.gray))
+                    TextField("MAC-адрес (аа:bb:cc:dd:ee:ff)", text: $mac)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .tint(.gray)
-                        .foregroundStyle(Theme.text)
-                    Text("Пример: ") + Text("34:5A:60:7C:41:26").foregroundColor(.gray) + Text(" — MAC сетевой карты ПК (ipconfig → MacAddress).")
-                        .font(.caption)
-                        .foregroundColor(Theme.muted)
+                    Text("Пример: ") + Text("34:5A:60:7C:41:26").foregroundColor(Theme.muted) + Text(" — MAC сетевой карты ПК (ipconfig → MacAddress).")
                         .font(.caption)
                         .foregroundColor(Theme.muted)
                 } header: {
@@ -64,19 +55,13 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    TextField("Порт сервера", text: $serverPort,
-                              prompt: Text("8787").foregroundColor(.gray))
+                    TextField("Порт сервера", text: $serverPort)
                         .keyboardType(.numberPad)
-                        .tint(.gray)
-                        .foregroundStyle(Theme.text)
                     Text("Порт app.py на ПК (по умолчанию 8787).")
                         .font(.caption)
                         .foregroundColor(Theme.muted)
-                    TextField("Порт LM Studio (API)", text: $lmPort,
-                              prompt: Text("4321").foregroundColor(.gray))
+                    TextField("Порт LM Studio (API)", text: $lmPort)
                         .keyboardType(.numberPad)
-                        .tint(.gray)
-                        .foregroundStyle(Theme.text)
                     Text("Порт API LM Studio на ПК (по умолчанию 4321).")
                         .font(.caption)
                         .foregroundColor(Theme.muted)
@@ -84,7 +69,6 @@ struct SettingsView: View {
                               prompt: Text("8080").foregroundColor(.gray))
                         .keyboardType(.numberPad)
                         .tint(.gray)
-                        .foregroundStyle(Theme.text)
                     Text("Порт API Strata на ПК (по умолчанию 8080; 8090 — это порт веб-релея на NAS, не он).")
                         .font(.caption)
                         .foregroundColor(Theme.muted)
@@ -98,7 +82,6 @@ struct SettingsView: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .tint(.gray)
-                        .foregroundStyle(Theme.text)
                     Text("Пример: ") + Text("http://192.168.1.40:8090").foregroundColor(Theme.accent) + Text(" — веб-релей на NAS. Адрес без /wol. Токен ниже — тот же, что в client/config.json (wol_token).")
                         .font(.caption)
                         .foregroundColor(Theme.muted)
@@ -108,7 +91,7 @@ struct SettingsView: View {
                 } header: {
                     Text("WoL relay (рекомендуется)")
                 } footer: {
-                    Text("iOS не умеет отправлять UDP-broadcast (Apple требует платный аккаунт). Будите ПК через веб-сервер: он сам шлёт magic packet — так же, как веб-версия. Адрес вводите без /wol. Пусто = отправка напрямую с айфона (unicast, может не будить спящий ПК). · iOS build 1.0.1-4")
+                    Text("iOS не умеет отправлять UDP-broadcast (Apple требует платный аккаунт). Будите ПК через веб-сервер: он сам шлёт magic packet — так же, как веб-версия. Адрес вводите без /wol. Пусто = отправка напрямую с айфона (unicast, может не будить спящий ПК).")
                         .font(.system(size: 12))
                         .foregroundColor(Theme.muted)
                 }
@@ -152,8 +135,6 @@ struct SettingsView: View {
                     }
                 }
             }
-            .accentColor(.gray)
-            .tint(.gray)
             .navigationTitle("Настройки")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -179,11 +160,8 @@ struct SettingsView: View {
             ip: ip.trimmingCharacters(in: .whitespacesAndNewlines),
             mac: mac.trimmingCharacters(in: .whitespacesAndNewlines),
             serverPort: Int(serverPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.serverPort,
-            lmPort: Int(lmPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.lmAPIPort,
-            strataPort: Int(strataPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.strataAPIPort,
             relayURL: relayURL.trimmingCharacters(in: .whitespacesAndNewlines),
-            relayToken: relayToken.trimmingCharacters(in: .whitespacesAndNewlines),
-            autoInterval: max(2, interval)
+            relayToken: relayToken.trimmingCharacters(in: .whitespacesAndNewlines)
         )
         watchStatus = "✅ Отправлено. Откройте приложение на часах — настройки применятся."
     }

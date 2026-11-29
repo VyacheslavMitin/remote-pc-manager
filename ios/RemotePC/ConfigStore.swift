@@ -12,7 +12,6 @@ final class ConfigStore: ObservableObject {
     @Published var pcMAC: String
     @Published var serverPort: Int
     @Published var lmAPIPort: Int
-    /// Порт API Strata на ПК (GET /health без ключа); часы берут его отсюда же.
     @Published var strataAPIPort: Int
     @Published var autoCheckEnabled: Bool
     @Published var autoCheckIntervalS: Int
