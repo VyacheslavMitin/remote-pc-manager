@@ -10,6 +10,9 @@ import WatchConnectivity
 final class WatchBridge: NSObject, WCSessionDelegate {
     static let shared = WatchBridge()
     private let queue = DispatchQueue(label: "ru.vmitin.remotepc.watchbridge")
+    /// Контекст, ожидающий активации сессии (отправка до активации молча
+    /// падает с ошибкой сессии — копим и досылаем, когда сессия оживёт).
+    private var pendingContext: [String: Any]?
 
     func activate() {
         guard WCSession.isSupported() else { return }
@@ -38,6 +41,19 @@ final class WatchBridge: NSObject, WCSessionDelegate {
                  error: Error?) {
         if let error {
             print("WatchBridge: активация WCSession не удалась: \(error)")
+        }
+        // Активация завершилась — досылаем отложенный контекст (если был).
+        if activationState == .activated, let pending = pendingContext {
+            let ctx = pending
+            pendingContext = nil
+            queue.async {
+                do {
+                    try WCSession.default.updateApplicationContext(ctx)
+                    print("WatchBridge: отправлены отложенные настройки на Apple Watch")
+                } catch {
+                    print("WatchBridge: ошибка досылки: \(error)")
+                }
+            }
         }
     }
 
@@ -69,12 +85,24 @@ final class WatchBridge: NSObject, WCSessionDelegate {
             "strata_port": strataPort,
         ]
         queue.async {
-            do {
-                try WCSession.default.updateApplicationContext(dict)
-                print("WatchBridge: настройки отправлены на Apple Watch")
-            } catch {
-                print("WatchBridge: ошибка отправки: \(error)")
+            if WCSession.default.activationState == .activated {
+                self.sendContext(dict)
+            } else {
+                // Сессия ещё не активна (первый запуск, BT не поднял канал) —
+                // не теряем контекст: сохраним и дослём в activationDidComplete.
+                self.pendingContext = dict
+                WCSession.default.delegate = self
+                WCSession.default.activate()
             }
+        }
+    }
+
+    private func sendContext(_ dict: [String: Any]) {
+        do {
+            try WCSession.default.updateApplicationContext(dict)
+            print("WatchBridge: настройки отправлены на Apple Watch")
+        } catch {
+            print("WatchBridge: ошибка отправки: \(error)")
         }
     }
 }

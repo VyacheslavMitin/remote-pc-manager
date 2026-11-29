@@ -24,6 +24,9 @@ struct WatchRootView: View {
     @State private var busyCommand: String? = nil
     /// Ожидающая подтверждения деструктивная команда (подпись + действие).
     @State private var pendingConfirm: (label: String, action: () async -> Bool)? = nil
+    /// Тик при приходе настроек с iPhone: статические WatchConfig-свойства
+    /// сами по себе не заставляют тело перерисоваться — тик перечитывает их.
+    @State private var settingsTick: Int = 0
 
     var body: some View {
         ScrollView {
@@ -39,6 +42,9 @@ struct WatchRootView: View {
                     targetBlock
                     checkBlock
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: WatchConfig.didReceiveSettings)) { _ in
+                settingsTick += 1
             }
             .frame(maxWidth: .infinity)
             .padding(.bottom, 8)
