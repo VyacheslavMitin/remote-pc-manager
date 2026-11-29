@@ -12,6 +12,8 @@ final class ConfigStore: ObservableObject {
     @Published var pcMAC: String
     @Published var serverPort: Int
     @Published var lmAPIPort: Int
+    /// Порт API Strata на ПК (GET /health без ключа); часы берут его отсюда же.
+    @Published var strataAPIPort: Int
     @Published var autoCheckEnabled: Bool
     @Published var autoCheckIntervalS: Int
     // WoL relay: адрес веб-сервера (NAS/мак), который шлёт magic packet сам
@@ -39,6 +41,7 @@ final class ConfigStore: ObservableObject {
         var mac = "AA:BB:CC:DD:EE:FF"
         var serverPort = 8787
         var lmAPIPort = 1234
+        var strataAPIPort = 8080
         var autoOn = true
         var interval = 10
         var relayURL = ""
@@ -49,11 +52,13 @@ final class ConfigStore: ObservableObject {
             let pc = saved["pc"] as? [String: Any]
             let server = saved["server"] as? [String: Any]
             let lm = saved["lmstudio"] as? [String: Any]
+            let strata = saved["strata"] as? [String: Any]
             let auto = saved["auto_check"] as? [String: Any]
             ip = (pc?["ip"] as? String) ?? ip
             mac = (pc?["mac"] as? String) ?? mac
             serverPort = (server?["port"] as? Int) ?? serverPort
             lmAPIPort = (lm?["api_port"] as? Int) ?? lmAPIPort
+            strataAPIPort = (strata?["api_port"] as? Int) ?? strataAPIPort
             autoOn = (auto?["enabled"] as? Bool) ?? autoOn
             interval = (auto?["interval_s"] as? Int) ?? interval
             let relay = saved["relay"] as? [String: Any]
@@ -64,6 +69,7 @@ final class ConfigStore: ObservableObject {
         self.pcMAC = mac
         self.serverPort = serverPort
         self.lmAPIPort = lmAPIPort
+        self.strataAPIPort = strataAPIPort
         self.autoCheckEnabled = autoOn
         self.autoCheckIntervalS = interval
         self.wolRelayURL = relayURL
@@ -86,6 +92,7 @@ final class ConfigStore: ObservableObject {
             ],
             "server": ["port": serverPort],
             "lmstudio": ["api_port": lmAPIPort],
+            "strata": ["api_port": strataAPIPort],
             "auto_check": ["enabled": autoCheckEnabled, "interval_s": autoCheckIntervalS],
             "relay": [
                 "url": wolRelayURL.trimmingCharacters(in: .whitespacesAndNewlines),

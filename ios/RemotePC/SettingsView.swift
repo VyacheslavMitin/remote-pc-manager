@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var mac: String
     @State private var serverPort: String
     @State private var lmPort: String
+    @State private var strataPort: String
     @State private var autoOn: Bool
     @State private var interval: Int
     @State private var relayURL: String
@@ -28,6 +29,7 @@ struct SettingsView: View {
         _mac = State(initialValue: c.pcMAC)
         _serverPort = State(initialValue: String(c.serverPort))
         _lmPort = State(initialValue: String(c.lmAPIPort))
+        _strataPort = State(initialValue: String(c.strataAPIPort))
         _autoOn = State(initialValue: c.autoCheckEnabled)
         _interval = State(initialValue: c.autoCheckIntervalS)
         _relayURL = State(initialValue: c.wolRelayURL)
@@ -37,39 +39,76 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // единый нейтральный акцент экрана настроек: placeholder/ghost,
+                // детектированные ссылки в подписях и вводимый текст — без синего акцента
+                Color.clear.hidden()
                 Section {
                     TextField("IP компьютера", text: $ip)
                         .keyboardType(.decimalPad)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    TextField("MAC-адрес (аа:bb:cc:dd:ee:ff)", text: $mac)
+                        .foregroundStyle(Theme.text)
+                    TextField("MAC-адрес (аа:bb:cc:dd:ee:ff)", text: $mac,
+                              prompt: Text("аа:bb:cc:dd:ee:ff").foregroundColor(.gray))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .tint(.gray)
+                        .foregroundStyle(Theme.text)
+                    Text("Пример: ") + Text("34:5A:60:7C:41:26").foregroundColor(.gray) + Text(" — MAC сетевой карты ПК (ipconfig → MacAddress).")
+                        .font(.caption)
+                        .foregroundColor(Theme.muted)
+                        .font(.caption)
+                        .foregroundColor(Theme.muted)
                 } header: {
                     Text("ПК (Wake-on-LAN)")
                 }
 
                 Section {
-                    TextField("Порт сервера", text: $serverPort)
+                    TextField("Порт сервера", text: $serverPort,
+                              prompt: Text("8787").foregroundColor(.gray))
                         .keyboardType(.numberPad)
-                    TextField("Порт LM Studio (API)", text: $lmPort)
+                        .tint(.gray)
+                        .foregroundStyle(Theme.text)
+                    Text("Порт app.py на ПК (по умолчанию 8787).")
+                        .font(.caption)
+                        .foregroundColor(Theme.muted)
+                    TextField("Порт LM Studio (API)", text: $lmPort,
+                              prompt: Text("4321").foregroundColor(.gray))
                         .keyboardType(.numberPad)
+                        .tint(.gray)
+                        .foregroundStyle(Theme.text)
+                    Text("Порт API LM Studio на ПК (по умолчанию 4321).")
+                        .font(.caption)
+                        .foregroundColor(Theme.muted)
+                    TextField("Порт Strata (API)", text: $strataPort,
+                              prompt: Text("8080").foregroundColor(.gray))
+                        .keyboardType(.numberPad)
+                        .tint(.gray)
+                        .foregroundStyle(Theme.text)
+                    Text("Порт API Strata на ПК (по умолчанию 8080; 8090 — это порт веб-релея на NAS, не он).")
+                        .font(.caption)
+                        .foregroundColor(Theme.muted)
                 } header: {
                     Text("Сервер")
                 }
 
                 Section {
                     TextField("Веб-сервер (relay WoL)", text: $relayURL,
-                              prompt: Text("http://192.168.1.40:8090"))
+                              prompt: Text("http://192.168.1.40:8090").foregroundColor(.gray))
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
+                        .tint(.gray)
+                        .foregroundStyle(Theme.text)
+                    Text("Пример: ") + Text("http://192.168.1.40:8090").foregroundColor(Theme.accent) + Text(" — веб-релей на NAS. Адрес без /wol. Токен ниже — тот же, что в client/config.json (wol_token).")
+                        .font(.caption)
+                        .foregroundColor(Theme.muted)
                     TextField("Токен (X-Token, если включён)", text: $relayToken)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                 } header: {
                     Text("WoL relay (рекомендуется)")
                 } footer: {
-                    Text("iOS не умеет отправлять UDP-broadcast (Apple требует платный аккаунт). Будите ПК через веб-сервер: он сам шлёт magic packet — так же, как веб-версия. Адрес вводите без /wol. Пусто = отправка напрямую с айфона (unicast, может не будить спящий ПК).")
+                    Text("iOS не умеет отправлять UDP-broadcast (Apple требует платный аккаунт). Будите ПК через веб-сервер: он сам шлёт magic packet — так же, как веб-версия. Адрес вводите без /wol. Пусто = отправка напрямую с айфона (unicast, может не будить спящий ПК). · iOS build 1.0.1-4")
                         .font(.system(size: 12))
                         .foregroundColor(Theme.muted)
                 }
@@ -113,6 +152,8 @@ struct SettingsView: View {
                     }
                 }
             }
+            .accentColor(.gray)
+            .tint(.gray)
             .navigationTitle("Настройки")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -138,8 +179,11 @@ struct SettingsView: View {
             ip: ip.trimmingCharacters(in: .whitespacesAndNewlines),
             mac: mac.trimmingCharacters(in: .whitespacesAndNewlines),
             serverPort: Int(serverPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.serverPort,
+            lmPort: Int(lmPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.lmAPIPort,
+            strataPort: Int(strataPort.trimmingCharacters(in: .whitespaces)) ?? model.cfg.strataAPIPort,
             relayURL: relayURL.trimmingCharacters(in: .whitespacesAndNewlines),
-            relayToken: relayToken.trimmingCharacters(in: .whitespacesAndNewlines)
+            relayToken: relayToken.trimmingCharacters(in: .whitespacesAndNewlines),
+            autoInterval: max(2, interval)
         )
         watchStatus = "✅ Отправлено. Откройте приложение на часах — настройки применятся."
     }
@@ -161,12 +205,18 @@ struct SettingsView: View {
             saveError = "Порт LM Studio: число от 1 до 65535"
             return
         }
+        guard let sp2 = Int(strataPort.trimmingCharacters(in: .whitespaces)),
+              sp2 >= 1, sp2 <= 65535 else {
+            saveError = "Порт Strata: число от 1 до 65535"
+            return
+        }
 
         let oldLM = model.cfg.lmAPIPort
         model.cfg.pcIP = ipV
         model.cfg.pcMAC = ConfigStore.normalizeMAC(mac)
         model.cfg.serverPort = sp
         model.cfg.lmAPIPort = lp
+        model.cfg.strataAPIPort = sp2
         model.cfg.autoCheckEnabled = autoOn
         model.cfg.autoCheckIntervalS = max(2, interval)
         model.cfg.wolRelayURL = relayURL.trimmingCharacters(in: .whitespaces)
